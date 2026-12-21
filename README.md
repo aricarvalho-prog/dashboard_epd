@@ -2,7 +2,7 @@
 
 Dashboard de controlo estatístico do processo (SPC): cartas de controlo, regras de Nelson, EWMA, Cpk, simulação de novos ciclos e QIP digital.
 
-**Ver o dashboard online:** https://O-TEU-USERNAME.github.io/dashboard-spc-canetas/
+**Ver o dashboard online:** https://aricarvalho-prog.github.io/dashboard-spc-canetas/
 
 ## Ficheiros
 
