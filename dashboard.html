@@ -1,0 +1,1003 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Monitorização da Qualidade</title>
+<style>
+:root {
+  --bg: #03070d;
+  --header: #050a12;
+  --surface: #050a12;
+  --surface-2: #050a12;
+  --border: #203247;
+  --text: #edf3fa;
+  --muted: #a7b6c9;
+  --blue: #70a9df;
+  --green: #39b879;
+  --orange: #f0a33b;
+  --red: #ef5555;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--bg); color: var(--text);
+  font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+}
+header { background: var(--header); padding: 27px clamp(18px, 4vw, 48px); border-bottom: 1px solid var(--border); }
+header h1 { margin: 0 0 6px; font-size: clamp(25px, 3vw, 34px); font-weight: 700; }
+header p { margin: 0; color: #c4d5e8; font-size: 14px; }
+nav { display: flex; flex-wrap: wrap; gap: 8px; padding: 13px clamp(18px, 4vw, 48px); background: #050a12; border-bottom: 1px solid var(--border); }
+nav button { border: 1px solid transparent; background: transparent; color: var(--muted); padding: 11px 16px; border-radius: 7px; cursor: pointer; font-size: 14px; }
+nav button.active { color: white; background: #24466e; border-color: #3b6594; }
+main { max-width: 1440px; margin: auto; padding: 27px clamp(18px, 4vw, 48px) 42px; }
+.page { display: none; }
+.page.active { display: block; }
+.page-heading { margin-bottom: 20px; }
+.page-heading h2 { margin: 0 0 5px; font-size: 22px; }
+.page-heading p { margin: 0; color: var(--muted); font-size: 14px; }
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 20px; box-shadow: 0 8px 24px rgba(0,0,0,.13); }
+.card-label { color: var(--muted); font-size: 12px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; }
+.big-number { display: block; margin-top: 9px; font-size: clamp(30px, 3.2vw, 42px); line-height: 1.1; font-weight: 750; font-variant-numeric: tabular-nums; }
+.card-note { color: var(--muted); font-size: 12px; margin-top: 8px; }
+.total-card { margin-bottom: 16px; display: flex; align-items: center; justify-content: space-between; gap: 20px; }
+.total-card .big-number { font-size: clamp(38px, 4vw, 52px); }
+.total-meta { color: var(--muted); font-size: 12px; text-align: right; }
+.overview-top { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; margin-bottom: 16px; align-items: stretch; }
+.total-card { margin-bottom: 0; min-height: 190px; flex-direction: column; align-items: flex-start; justify-content: center; }
+.production-card { margin-bottom: 0; min-height: 190px; display: flex; flex-direction: column; justify-content: center; }
+.overview-bottom { display: grid; grid-template-columns: minmax(250px, .8fr) minmax(0, 1.2fr); gap: 16px; align-items: stretch; }
+.metrics-stack { display: grid; grid-template-rows: 1fr 1fr; gap: 16px; }
+.metric-card { min-height: 112px; display: flex; flex-direction: column; justify-content: center; }
+.gauge-card { min-height: 300px; display: flex; flex-direction: column; justify-content: center; }
+.gauge-value-below { text-align: center; font-size: 25px; line-height: 1.1; font-weight: 750; color: var(--text); font-variant-numeric: tabular-nums; margin-top: -3px; }
+.gauge-status-note { text-align: center; color: var(--muted); font-size: 12px; margin-top: 6px; }
+.production-card { margin-bottom: 16px; padding: 14px 18px 10px; }
+.card-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
+.card-heading h3 { margin: 0; font-size: 15px; }
+.card-heading span { color: var(--muted); font-size: 11px; }
+.bar-chart { height: 112px; display: flex; align-items: stretch; gap: clamp(10px, 3vw, 30px); padding: 8px 12px 0; border-bottom: 1px solid var(--border); }
+.bar-column { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; min-width: 0; gap: 6px; }
+.bar-value { color: #dce8f5; font-size: 11px; font-variant-numeric: tabular-nums; }
+.bar { width: min(52px, 70%); min-height: 3px; border-radius: 5px 5px 0 0; background: linear-gradient(180deg, #70a9df, #376d9f); }
+.bar-day { color: var(--muted); font-size: 11px; padding: 7px 0 0; white-space: nowrap; }
+.cavity-chart { height: 150px; display: flex; align-items: stretch; gap: clamp(8px, 2vw, 22px); padding: 10px 8px 0; border-bottom: 1px solid var(--border); }
+.cavity-chart .bar { background: linear-gradient(180deg, #e5a32b, #a96d1c); width: min(42px, 68%); }
+.cavity-chart .bar-column { gap: 7px; }
+.cavity-chart .bar-day { font-size: 11px; }
+.defects-chart { height: 190px; display: flex; align-items: stretch; gap: clamp(8px, 2vw, 22px); padding: 10px 8px 0; border-bottom: 1px solid var(--border); }
+.defect-column { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 7px; }
+.defect-bars { height: 135px; width: 100%; display: flex; align-items: flex-end; justify-content: center; gap: 5px; }
+.defect-bar { width: min(20px, 28%); min-height: 2px; border-radius: 4px 4px 0 0; }
+.defect-bar.short-shot { background: linear-gradient(180deg, #70a9df, #376d9f); }
+.defect-bar.rebarbas { background: linear-gradient(180deg, #e5a32b, #a96d1c); }
+.defect-bar.fora-espec { background: linear-gradient(180deg, #ef5555, #a83232); }
+.defect-values { display: flex; justify-content: center; gap: 7px; color: #dce8f5; font-size: 10px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.defect-label { color: var(--muted); font-size: 11px; padding: 7px 0 0; white-space: nowrap; }
+.chart-legend { display: flex; gap: 16px; flex-wrap: wrap; margin-top: 12px; color: var(--muted); font-size: 11px; }
+.legend-item { display: inline-flex; align-items: center; gap: 6px; }
+.legend-dot { width: 9px; height: 9px; border-radius: 2px; display: inline-block; }
+.legend-dot.short-shot { background: #70a9df; }
+.legend-dot.rebarbas { background: #e5a32b; }
+.legend-dot.fora-espec { background: #ef5555; }
+.metric-grid { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 16px; margin-bottom: 16px; }
+.metric-card { min-height: 125px; }
+.metric-card.good .big-number { color: var(--green); }
+.metric-card.bad .big-number { color: var(--orange); }
+.rejection-card { margin-bottom: 16px; }
+.status-card { display: grid; grid-template-columns: minmax(0,1fr) minmax(230px, .8fr); gap: 16px; align-items: center; }
+.status-copy h3 { margin: 0 0 7px; font-size: 16px; }
+.status-copy p { margin: 0; color: var(--muted); font-size: 13px; }
+.status-text { display: inline-block; margin-top: 12px; padding: 6px 11px; border-radius: 6px; font-size: 13px; font-weight: 750; }
+.status-text.normal { color: #75e0a9; background: rgba(57,184,121,.14); }
+.status-text.attention { color: #ffc36f; background: rgba(240,163,59,.14); }
+.status-text.critical { color: #ff8585; background: rgba(239,85,85,.14); }
+.gauge-wrap { display: flex; justify-content: center; align-items: center; }
+.gauge { width: min(100%, 310px); height: auto; overflow: visible; }
+.gauge-value { font-size: 23px; font-weight: 750; fill: var(--text); }
+.gauge-caption { font-size: 10px; fill: var(--muted); }
+.placeholder-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 16px; }
+.placeholder { min-height: 150px; }
+.placeholder-grid > .wide { grid-column: 1 / -1; }
+.rejection-trend { height: 245px; width: 100%; margin-top: 8px; }
+.rejection-trend svg { width: 100%; height: 100%; display: block; overflow: visible; }
+.trend-gridline { stroke: #263b54; stroke-width: 1; }
+.trend-axis-label { fill: var(--muted); font-size: 11px; }
+.trend-line { fill: none; stroke: #70a9df; stroke-width: 2.8; stroke-linecap: round; stroke-linejoin: round; }
+.trend-area { fill: url(#trendFill); }
+.trend-point { fill: #70a9df; stroke: #050a12; stroke-width: 2; }
+.trend-summary { display: flex; gap: 20px; flex-wrap: wrap; margin-top: 8px; color: var(--muted); font-size: 12px; }
+.trend-summary strong { color: var(--text); font-weight: 700; }
+.records-card { padding-bottom: 14px; }
+.records-meta { color: var(--muted); font-size: 11px; margin: -1px 0 12px; }
+.records-wrap { width: 100%; overflow-x: auto; }
+.records-table { width: 100%; border-collapse: collapse; min-width: 650px; font-size: 12px; }
+.records-table th { color: var(--muted); text-align: left; font-weight: 650; padding: 10px 9px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+.records-table td { padding: 10px 9px; border-bottom: 1px solid rgba(29,48,72,.65); color: #dce6f2; white-space: nowrap; }
+.records-table tbody tr:hover { background: rgba(112,169,223,.06); }
+.record-status { display: inline-block; border-radius: 5px; padding: 4px 7px; font-size: 10px; font-weight: 750; }
+.record-status.ok { color: #75e0a9; background: rgba(57,184,121,.13); }
+.record-status.bad { color: #ffb36b; background: rgba(240,163,59,.13); }
+.defect-tag { color: #ffc36f; }
+.records-empty { color: var(--muted); padding: 16px 9px; }
+.placeholder h3 { margin: 0 0 9px; font-size: 15px; }
+.placeholder p { color: var(--muted); font-size: 13px; margin: 0; }
+
+/* Análise Técnica da Qualidade */
+.tech-toolbar { display:flex; align-items:center; justify-content:space-between; gap:14px; flex-wrap:wrap; margin-bottom:16px; }
+.cavity-selector { display:flex; gap:6px; flex-wrap:wrap; }
+.cavity-selector button { border:1px solid var(--border); background:#050a12; color:var(--muted); padding:9px 13px; border-radius:7px; cursor:pointer; font-weight:650; }
+.cavity-selector button.active { background:#24466e; border-color:#3b6594; color:white; }
+.tech-note { color:var(--muted); font-size:12px; }
+.tech-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; }
+.tech-cavity-card { min-width:0; padding:15px; }
+.tech-cavity-card h3 { margin:0 0 9px; font-size:14px; }
+.tech-cavity-card .chart-title { color:var(--muted); font-size:11px; margin:9px 0 3px; }
+.tech-chart { width:100%; height:145px; display:block; }
+.tech-chart.large { height:270px; }
+.tech-grid.single { grid-template-columns:1fr; }
+.tech-grid.single .tech-cavity-card { padding:20px; }
+.tech-grid.single .tech-chart { height:265px; }
+.tech-grid.single .tech-chart.large { height:300px; }
+.tech-kpis { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; margin-bottom:14px; }
+.tech-kpi { background:var(--surface-2); border:1px solid var(--border); border-radius:9px; padding:12px; }
+.tech-kpi span { display:block; color:var(--muted); font-size:11px; }
+.tech-kpi strong { display:block; font-size:22px; margin-top:5px; }
+.tech-status { font-size:11px; font-weight:750; padding:4px 7px; border-radius:5px; }
+.tech-status.ok { color:#75e0a9; background:rgba(57,184,121,.13); }
+.tech-status.bad { color:#ff8585; background:rgba(239,85,85,.14); }
+.tech-legend { display:flex; gap:14px; flex-wrap:wrap; color:var(--muted); font-size:11px; margin:10px 0 0; }
+.tech-legend i { display:inline-block; width:15px; height:3px; vertical-align:middle; margin-right:5px; }
+.tech-alarm-list { max-height:220px; overflow:auto; }
+.tech-alarm-row { display:flex; justify-content:space-between; gap:12px; padding:8px 0; border-bottom:1px solid rgba(29,48,72,.65); font-size:12px; }
+.tech-alarm-row span:last-child { color:#ff8585; }
+@media(max-width:700px){ .tech-grid,.tech-kpis { grid-template-columns:1fr; } }
+
+/* Molde: estado das 8 cavidades no último ciclo */
+.mold-layout { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:20px; align-items:center; }
+.mold-svg { width:100%; max-width:440px; height:auto; display:block; margin:auto; }
+.mold-list { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+.mold-item { border:1px solid var(--border); border-radius:8px; padding:9px 11px; font-size:12px; }
+.mold-item strong { display:block; font-size:13px; margin-bottom:3px; }
+.mold-item.ok strong { color:#75e0a9; }
+.mold-item.bad strong { color:#ff8585; }
+.mold-item span { color:var(--muted); }
+.mold-summary { color:var(--muted); font-size:12px; margin-top:12px; }
+@media(max-width:800px){ .mold-layout { grid-template-columns:1fr; } }
+
+/* QIP Digital */
+.qip-head { display:grid; grid-template-columns:minmax(0,1.3fr) repeat(3,minmax(0,1fr)); gap:10px; margin-bottom:16px; }
+.qip-head .tech-kpi strong { font-size:15px; }
+.qip-wrap { width:100%; overflow-x:auto; }
+.qip-table { width:100%; border-collapse:collapse; font-size:12px; }
+.qip-table th { background:#24466e; color:#fff; font-weight:650; padding:7px 6px; border:1px solid #203247; text-align:center; white-space:nowrap; }
+.qip-table td { padding:6px; border:1px solid #203247; color:#dce6f2; vertical-align:middle; }
+.qip-table td.c { text-align:center; }
+.qip-num { display:inline-flex; width:22px; height:22px; border-radius:50%; border:2px solid #ef5555; color:#ff8585; font-weight:750; align-items:center; justify-content:center; font-size:11px; }
+.qip-auto { color:#75e0a9; background:rgba(57,184,121,.13); border-radius:5px; padding:3px 6px; font-size:10px; font-weight:750; white-space:nowrap; }
+.qip-man { color:#ffc36f; background:rgba(240,163,59,.13); border-radius:5px; padding:3px 6px; font-size:10px; font-weight:750; white-space:nowrap; }
+.qip-ok { color:#75e0a9; font-weight:750; }
+.qip-nok { color:#ff8585; font-weight:750; background:rgba(239,85,85,.14); }
+.qip-vazio { color:#51637a; }
+.qip-cont { font-size:10px; font-weight:500; opacity:.85; }
+.qip-atual td { box-shadow: inset 0 2px 0 #70a9df, inset 0 -2px 0 #70a9df; }
+.qip-toggle { cursor:pointer; user-select:none; }
+.qip-toggle:hover { outline:1px solid #70a9df; }
+.qip-form { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; }
+.qip-form label { display:flex; flex-direction:column; gap:5px; color:var(--muted); font-size:11px; }
+.qip-form input, .qip-form select, .qip-table input, .qip-obs { background:#03070d; color:var(--text); border:1px solid var(--border); border-radius:6px; padding:8px; font:inherit; font-size:13px; }
+.qip-table input { width:62px; padding:5px; font-size:12px; text-align:center; }
+.qip-obs { width:100%; min-height:70px; resize:vertical; }
+.qip-actions { display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-top:14px; }
+.qip-actions button { border:1px solid var(--border); border-radius:7px; padding:10px 14px; font:inherit; font-weight:650; cursor:pointer; }
+.qip-section-title { margin:22px 0 8px; font-size:15px; }
+.qip-note { color:var(--muted); font-size:12px; margin:0 0 8px; }
+@media(max-width:800px){ .qip-head,.qip-form { grid-template-columns:1fr; } }
+@media print { nav,.sim-toolbar,header,.qip-actions { display:none !important; } .page { display:none !important; } #qip { display:block !important; } }
+/* Controlos de simulação da produção */
+.sim-toolbar { display:flex; align-items:center; gap:10px; flex-wrap:wrap; padding:12px 4%; background:#050a12; border-bottom:1px solid var(--border); }
+.sim-toolbar button, .sim-toolbar select { border:1px solid var(--border); border-radius:7px; padding:10px 13px; font:inherit; font-weight:650; }
+.sim-primary { background:#70b7d5; color:#06111d; cursor:pointer; }
+.sim-secondary { background:#080f19; color:#e8eef6; cursor:pointer; }
+.sim-toolbar button:disabled { opacity:.55; cursor:wait; }
+.sim-status { color:var(--muted); font-size:12px; margin-left:auto; }
+.sim-status.running { color:#75e0a9; }
+@media(max-width:700px){ .sim-toolbar { padding:10px 4%; } .sim-status { width:100%; margin-left:0; } }
+
+
+@media (max-width: 700px) {
+  .overview-top, .overview-bottom { grid-template-columns: 1fr; }
+  .metrics-stack { grid-template-rows: auto auto; }
+  .placeholder-grid { grid-template-columns: 1fr; }
+}
+
+/* Acabamento visual: fundo uniforme muito escuro e cartões apenas delimitados */
+.card, .tech-cavity-card, .tech-kpi {
+  background: #050a12;
+  box-shadow: none;
+}
+.card { border-color: #203247; }
+.tech-kpi { border-color: #203247; }
+nav, header, .sim-toolbar { background: #050a12; }
+.bar { background: linear-gradient(180deg, #70a9df, #376d9f); }
+.cavity-chart .bar { background: linear-gradient(180deg, #f0a33b, #a96d1c); }
+.defect-bar.short-shot { background: linear-gradient(180deg, #70a9df, #376d9f); }
+.defect-bar.rebarbas { background: linear-gradient(180deg, #f0a33b, #a96d1c); }
+.trend-line { stroke: #70a9df; }
+.trend-point { fill: #70a9df; }
+@media (max-width:700px) { .card { padding:16px; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Monitorização da Qualidade</h1>
+  <p>Acompanhamento do desempenho e da qualidade do processo de injeção</p>
+</header>
+<nav aria-label="Navegação do dashboard">
+  <button class="active" onclick="mostrarPagina('geral', this)">Visão Geral</button>
+  <button onclick="mostrarPagina('producao', this)">Análise da Produção</button>
+  <button onclick="mostrarPagina('qualidade', this)">Análise Técnica da Qualidade</button>
+  <button onclick="mostrarPagina('qip', this)">QIP Digital</button>
+</nav>
+<div class="sim-toolbar" aria-label="Controlos de simulação da produção">
+  <button id="gerar-ciclo" class="sim-primary" onclick="gerarUmCiclo()">＋ Gerar 1 ciclo (8 canetas)</button>
+  <button id="modo-continuo" class="sim-secondary" onclick="alternarModoContinuo()">▶ Modo contínuo</button>
+  <label for="intervalo-geracao" class="tech-note">Gerar a cada</label>
+  <select id="intervalo-geracao" aria-label="Intervalo entre ciclos">
+    <option value="1000">1 segundo</option>
+    <option value="2000" selected>2 segundos</option>
+    <option value="5000">5 segundos</option>
+    <option value="9000">9 segundos</option>
+    <option value="10000">10 segundos</option>
+  </select>
+  <button id="reiniciar-dados" class="sim-secondary" onclick="reiniciarDados()">↺ Reiniciar dados</button>
+  <span id="estado-simulacao" class="sim-status" role="status">Simulação parada · dados guardados em dados_dashboard_8cavidades.csv</span>
+</div>
+<main>
+  <section id="geral" class="page active">
+    <div class="page-heading">
+      <h2>Visão Geral</h2>
+      <p>Resumo da produção e do estado global da qualidade.</p>
+    </div>
+
+    <div class="overview-top">
+      <div class="card total-card">
+        <div>
+          <div class="card-label">Produção total acumulada</div>
+          <strong class="big-number" id="total-producao">--</strong>
+          <div class="card-note">Total de canetas presentes nos dados carregados</div>
+        </div>
+        <div class="total-meta" id="periodo-dados">A identificar período dos dados</div>
+      </div>
+
+    </div>
+
+    <div class="overview-bottom">
+      <div class="metrics-stack">
+        <div class="card metric-card good">
+          <div class="card-label">Peças conformes</div>
+          <strong class="big-number" id="pecas-conformes">--</strong>
+        </div>
+        <div class="card metric-card bad">
+          <div class="card-label">Peças não conformes</div>
+          <strong class="big-number" id="pecas-nao-conformes">--</strong>
+        </div>
+      </div>
+
+      <div class="card gauge-card">
+        <div class="card-heading">
+          <h3>Estado Global da Qualidade</h3>
+          <span id="estado-qualidade" class="status-text">A carregar...</span>
+        </div>
+        <div class="gauge-wrap">
+          <svg class="gauge" viewBox="0 0 300 190" role="img" aria-label="Velocímetro da taxa de rejeição">
+            <path d="M 42 150 A 108 108 0 0 1 258 150" fill="none" stroke="#263b53" stroke-width="23" stroke-linecap="butt"/>
+            <path d="M 42 150 A 108 108 0 0 1 62.6 86.5" fill="none" stroke="#279568" stroke-width="23"/>
+            <path d="M 62.6 86.5 A 108 108 0 0 1 150 42" fill="none" stroke="#e5a32b" stroke-width="23"/>
+            <path d="M 150 42 A 108 108 0 0 1 258 150" fill="none" stroke="#d94b4b" stroke-width="23"/>
+            <text x="38" y="171" class="gauge-caption">0%</text>
+            <text x="63" y="72" text-anchor="middle" class="gauge-caption">2%</text>
+            <text x="150" y="25" text-anchor="middle" class="gauge-caption">5%</text>
+            <text x="262" y="171" text-anchor="end" class="gauge-caption">10%+</text>
+            <line id="ponteiro" x1="150" y1="150" x2="150" y2="58" stroke="#f4f7fb" stroke-width="4" stroke-linecap="round" transform="rotate(0 150 150)"/>
+            <circle cx="150" cy="150" r="8" fill="#f4f7fb"/>
+          </svg>
+        </div>
+        <div id="valor-velocimetro" class="gauge-value-below">--%</div>
+        <div id="motivo-estado" class="gauge-status-note">Taxa de rejeição</div>
+      </div>
+    </div>
+  </section>
+
+  <section id="producao" class="page">
+    <div class="page-heading"><h2>Análise da Produção</h2><p>Comparação do desempenho das oito cavidades e evolução da produção.</p></div>
+    <div class="placeholder-grid">
+      <div class="card wide">
+        <div class="card-heading">
+          <h3>Estado das cavidades no último ciclo</h3>
+          <span id="molde-ciclo">A carregar...</span>
+        </div>
+        <div class="mold-layout">
+          <div id="desenho-molde" aria-label="Desenho do molde com as 8 cavidades"></div>
+          <div>
+            <div id="lista-molde" class="mold-list"></div>
+            <div id="resumo-molde" class="mold-summary"></div>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-heading">
+          <h3>Taxa de rejeição por cavidade</h3>
+          <span>Percentagem (%)</span>
+        </div>
+        <div id="grafico-cavidades" class="cavity-chart" aria-label="Taxa de rejeição das oito cavidades"></div>
+      </div>
+      <div class="card">
+        <div class="card-heading">
+          <h3>Defeitos por Cavidade</h3>
+          <span>Número de ocorrências</span>
+        </div>
+        <div id="grafico-defeitos" class="defects-chart" aria-label="Comparação de Short Shot, Rebarbas e peças fora de especificação por cavidade"></div>
+        <div class="chart-legend">
+          <span class="legend-item"><i class="legend-dot short-shot"></i>Short Shot</span>
+          <span class="legend-item"><i class="legend-dot rebarbas"></i>Rebarbas</span>
+          <span class="legend-item"><i class="legend-dot fora-espec"></i>Fora de especificação (espessura)</span>
+        </div>
+      </div>
+      <div class="card wide">
+        <div class="card-heading">
+          <h3>Evolução da Taxa de Rejeição</h3>
+          <span>Últimos 50 ciclos · oito cavidades</span>
+        </div>
+        <div id="grafico-evolucao-rejeicao" class="rejection-trend" aria-label="Evolução da taxa de rejeição por ciclo"></div>
+        <div id="resumo-evolucao" class="trend-summary"></div>
+      </div>
+      <div class="card records-card wide">
+        <div class="card-heading">
+          <h3>Últimos Registos de Produção</h3>
+          <span>20 peças mais recentes</span>
+        </div>
+        <p class="records-meta">Registos ordenados do mais recente para o mais antigo.</p>
+        <div id="tabela-ultimos-registos" class="records-wrap">
+          <p class="records-empty">A carregar registos...</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="qualidade" class="page">
+    <div class="page-heading"><h2>Análise Técnica da Qualidade</h2><p>Controlo estatístico da espessura da parede das canetas, por cavidade.</p></div>
+    <div class="tech-toolbar">
+      <div class="cavity-selector" id="seletor-cavidades">
+        <button class="active" data-cav="Todas" onclick="selecionarCavidade('Todas')">Todas</button>
+        <button data-cav="1" onclick="selecionarCavidade(1)">Cav. 1</button><button data-cav="2" onclick="selecionarCavidade(2)">Cav. 2</button>
+        <button data-cav="3" onclick="selecionarCavidade(3)">Cav. 3</button><button data-cav="4" onclick="selecionarCavidade(4)">Cav. 4</button>
+        <button data-cav="5" onclick="selecionarCavidade(5)">Cav. 5</button><button data-cav="6" onclick="selecionarCavidade(6)">Cav. 6</button>
+        <button data-cav="7" onclick="selecionarCavidade(7)">Cav. 7</button><button data-cav="8" onclick="selecionarCavidade(8)">Cav. 8</button>
+      </div>
+      <span class="tech-note">Últimos 200 registos por cavidade · limites calculados com a Fase I</span>
+    </div>
+    <div id="tecnica-kpis" class="tech-kpis"></div>
+    <div id="grelha-tecnica" class="tech-grid"></div>
+    <div class="card" style="margin-top:16px">
+      <div class="card-heading"><h3>Alarmes Técnicos — Regras de Nelson e EWMA</h3><span id="total-alarmes-tecnicos">A carregar...</span></div>
+      <div id="lista-alarmes-tecnicos" class="tech-alarm-list"><p class="records-empty">A carregar alarmes...</p></div>
+    </div>
+  </section>
+
+  <section id="qip" class="page">
+    <div class="page-heading"><h2>QIP Digital — Plano de Inspeção da Qualidade</h2><p>Corpo da caneta esferográfica · as características 1, 2 e 3 são preenchidas automaticamente pela câmara e pelo sensor, ciclo a ciclo; as restantes são registadas pelo Técnico da Qualidade.</p></div>
+    <div class="qip-head">
+      <div class="tech-kpi"><span>Peça</span><strong>Corpo da caneta</strong></div>
+      <div class="tech-kpi"><span>Referência</span><strong>CC-001</strong></div>
+      <div class="tech-kpi"><span>Processo</span><strong>Moldação por injeção</strong></div>
+      <div class="tech-kpi"><span>Revisão</span><strong>00</strong></div>
+      <div class="tech-kpi"><span>Material</span><strong>Poliestireno (PS) cristal</strong></div>
+      <div class="tech-kpi"><span>N.º de cavidades</span><strong>8</strong></div>
+      <div class="tech-kpi"><span>Frequência</span><strong>A cada 1 h</strong></div>
+      <div class="tech-kpi"><span>Amostra</span><strong>16 peças (2 por cavidade)</strong></div>
+    </div>
+
+    <div class="card">
+      <div class="card-heading"><h3>Características a avaliar</h3><span>Cotas em mm</span></div>
+      <div class="qip-wrap"><table class="qip-table" id="qip-caracteristicas"></table></div>
+    </div>
+
+    <div class="card" style="margin-top:16px">
+      <div class="card-heading"><h3>Registo de resultados</h3><span id="qip-guardados">—</span></div>
+      <div class="qip-form">
+        <label>Data<input id="qip-data" type="date"></label>
+        <label>Turno<select id="qip-turno"><option>Manhã</option><option>Tarde</option><option>Noite</option></select></label>
+        <label>Máquina<input id="qip-maquina" type="text" value="Injetora 1"></label>
+        <label>Molde<input id="qip-molde" type="text" value="CC-001 · 8 cavidades"></label>
+        <label>Lote / OF<input id="qip-lote" type="text" placeholder="ex.: OF-2026-118"></label>
+        <label>Técnico da Qualidade<input id="qip-tecnico" type="text" placeholder="Nome"></label>
+      </div>
+
+      <h3 class="qip-section-title">Registo automático ciclo a ciclo <span class="qip-auto">auto</span></h3>
+      <p class="qip-note">Últimos 12 ciclos (o mais recente em cima). Cada célula mostra a espessura medida e os defeitos detetados pela câmara: <b>R</b> = rebarba, <b>SS</b> = short shot. Vermelho = peça não conforme.</p>
+      <div class="qip-wrap"><table class="qip-table" id="qip-ciclos"></table></div>
+
+      <h3 class="qip-section-title">Controlo por atributos (OK / NOK)</h3>
+      <p class="qip-note">Preenchido automaticamente pela câmara. NOK se pelo menos uma peça da cavidade nessa hora for NOK. Por baixo: peças NOK / peças inspecionadas — o total aumenta a cada ciclo na hora em curso (contornada a azul).</p>
+      <div class="qip-wrap"><table class="qip-table" id="qip-atributos"></table></div>
+
+      <h3 class="qip-section-title">Controlo por variáveis (valores em mm)</h3>
+      <p class="qip-note">Espessura da parede: mínimo e máximo medidos pelo sensor em todas as peças da hora. Restantes cotas: registar o menor e o maior valor medido nas 16 peças; o resultado é calculado automaticamente (NOK se algum valor estiver fora de LIE / LSE).</p>
+      <div class="qip-wrap"><table class="qip-table" id="qip-variaveis"></table></div>
+
+      <h3 class="qip-section-title">Observações / NOK detetados</h3>
+      <div id="qip-nok-auto" class="qip-note"></div>
+      <textarea id="qip-obs" class="qip-obs" placeholder="Ação tomada, causa provável, …"></textarea>
+
+      <div class="qip-form" style="margin-top:14px">
+        <label>Elaborado por (Técnico da Qualidade)<input id="qip-elaborado" type="text"></label>
+        <label>Verificado por<input id="qip-verificado" type="text"></label>
+        <label>Aprovado por<input id="qip-aprovado" type="text"></label>
+      </div>
+      <div class="qip-actions">
+        <button class="sim-primary" onclick="guardarQIP()">💾 Guardar registo do QIP</button>
+        <button class="sim-secondary" onclick="window.print()">🖨 Imprimir / PDF</button>
+        <span id="qip-msg" class="tech-note"></span>
+      </div>
+    </div>
+  </section>
+</main>
+<script>
+function mostrarPagina(id, botao) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  botao.classList.add('active');
+}
+
+function formatarNumero(n) { return Number(n).toLocaleString('pt-PT'); }
+function formatarData(iso) {
+  if (!iso) return '';
+  const [a,m,d] = iso.split('-');
+  return `${d}/${m}`;
+}
+
+function desenharBarras(dias) {
+  // Cada barra = canetas produzidas num intervalo de 10 minutos (início do intervalo em HH:MM).
+  const alvo = document.getElementById('grafico-producao');
+  if (!dias || !dias.length) {
+    alvo.innerHTML = '<p style="color:var(--muted);font-size:13px">Não existem datas válidas nos dados carregados.</p>';
+    return;
+  }
+  const maximo = Math.max(...dias.map(d => d.producao), 1);
+  alvo.innerHTML = dias.map(d => {
+    const altura = Math.max(3, (d.producao / maximo) * 70);
+    return `<div class="bar-column"><span class="bar-value">${formatarNumero(d.producao)}</span><div class="bar" style="height:${altura}px"></div><span class="bar-day">${d.inicio}</span></div>`;
+  }).join('');
+}
+
+function desenharCavidades(resumo) {
+  const alvo = document.getElementById('grafico-cavidades');
+  if (!resumo || !resumo.length) {
+    alvo.innerHTML = '<p style="color:var(--muted);font-size:13px">Sem dados disponíveis.</p>';
+    return;
+  }
+
+  const maximo = Math.max(...resumo.map(c => Number(c.pnc) || 0), 1);
+  alvo.innerHTML = resumo.map(c => {
+    const taxa = Number(c.pnc) || 0;
+    const altura = Math.max(3, (taxa / maximo) * 92);
+    return `<div class="bar-column">
+      <span class="bar-value">${taxa.toFixed(2).replace('.', ',')}%</span>
+      <div class="bar" style="height:${altura}px"></div>
+      <span class="bar-day">Cav. ${c.cav}</span>
+    </div>`;
+  }).join('');
+}
+
+function desenharDefeitosPorCavidade(resumo) {
+  const alvo = document.getElementById('grafico-defeitos');
+  if (!resumo || !resumo.length) {
+    alvo.innerHTML = '<p style="color:var(--muted);font-size:13px">Sem dados disponíveis.</p>';
+    return;
+  }
+
+  const valores = resumo.map(c => ({
+    cav: c.cav,
+    shortShot: Number(c.ss) || 0,
+    rebarbas: Number(c.reb) || 0,
+    fora: Number(c.fora) || 0          // espessura fora de LIE–LSE
+  }));
+  const maximo = Math.max(...valores.flatMap(c => [c.shortShot, c.rebarbas, c.fora]), 1);
+
+  alvo.innerHTML = valores.map(c => {
+    const alturaSS = Math.max(c.shortShot > 0 ? 3 : 0, (c.shortShot / maximo) * 112);
+    const alturaReb = Math.max(c.rebarbas > 0 ? 3 : 0, (c.rebarbas / maximo) * 112);
+    const alturaFora = Math.max(c.fora > 0 ? 3 : 0, (c.fora / maximo) * 112);
+    return `<div class="defect-column">
+      <div class="defect-values"><span>${c.shortShot}</span><span>${c.rebarbas}</span><span>${c.fora}</span></div>
+      <div class="defect-bars">
+        <div class="defect-bar short-shot" style="height:${alturaSS}px" title="Short Shot: ${c.shortShot}"></div>
+        <div class="defect-bar rebarbas" style="height:${alturaReb}px" title="Rebarbas: ${c.rebarbas}"></div>
+        <div class="defect-bar fora-espec" style="height:${alturaFora}px" title="Fora de especificação: ${c.fora}"></div>
+      </div>
+      <span class="defect-label">Cav. ${c.cav}</span>
+    </div>`;
+  }).join('');
+}
+
+
+function motivosNaoConforme(r, lie, lse) {
+  // Devolve a lista de motivos de rejeição de uma caneta (vazia = conforme).
+  const motivos = [];
+  if (Number(r.Short_Shot)) motivos.push('Short shot');
+  if (Number(r.Rebarbas)) motivos.push('Rebarbas');
+  const e = Number(r.Espessura_mm);
+  if (e < lie) motivos.push(`Espessura abaixo do LIE (${e.toFixed(3).replace('.', ',')} mm)`);
+  if (e > lse) motivos.push(`Espessura acima do LSE (${e.toFixed(3).replace('.', ',')} mm)`);
+  return motivos;
+}
+
+function desenharMolde(ultimo, lie, lse) {
+  const desenho = document.getElementById('desenho-molde');
+  const lista = document.getElementById('lista-molde');
+  if (!ultimo || !ultimo.length) { desenho.innerHTML = '<p class="records-empty">Sem dados.</p>'; return; }
+  const pecas = [...ultimo].sort((a, b) => a.Cavidade - b.Cavidade);
+  document.getElementById('molde-ciclo').textContent = `Ciclo ${pecas[0].Ciclo} · ${(pecas[0].Data_Hora || '').slice(11)}`;
+  const cx = 220, cy = 220, raio = 150, rc = 44;
+  const pos = i => { const ang = -Math.PI / 2 + i * 2 * Math.PI / pecas.length;   // cavidade 1 em cima, sentido horário
+    return [cx + raio * Math.cos(ang), cy + raio * Math.sin(ang)]; };
+  const canais = pecas.map((r, i) => { const [x, y] = pos(i);
+    return `<line x1="${cx}" y1="${cy}" x2="${x}" y2="${y}" stroke="#203247" stroke-width="3"/>`; }).join('');
+  const cav = pecas.map((r, i) => {
+    const [x, y] = pos(i);
+    const motivos = motivosNaoConforme(r, lie, lse);
+    const ok = motivos.length === 0;
+    const cor = ok ? '#39b879' : '#ef5555';
+    // texto curto dentro do círculo: um motivo por linha
+    const curtos = ok ? ['Conforme'] : motivos.map(m => m.startsWith('Espessura abaixo') ? 'Esp. baixa' : m.startsWith('Espessura acima') ? 'Esp. alta' : m);
+    const y0 = curtos.length > 1 ? y + 15 : y + 21;
+    const linhasTexto = curtos.map((t, j) => `<text x="${x}" y="${y0 + j * 12}" text-anchor="middle" font-size="10.5" font-weight="700" fill="${ok ? '#75e0a9' : '#ff8585'}">${t}</text>`).join('');
+    return `<g><title>Cavidade ${r.Cavidade}: ${ok ? 'conforme' : motivos.join('; ')}</title>
+      <circle cx="${x}" cy="${y}" r="${rc}" fill="${ok ? '#0f2a1e' : '#3a1414'}" stroke="${cor}" stroke-width="3"/>
+      <text x="${x}" y="${curtos.length > 1 ? y - 17 : y - 12}" text-anchor="middle" font-size="13" font-weight="700" fill="#edf3fa">Cav. ${r.Cavidade}</text>
+      <text x="${x}" y="${curtos.length > 1 ? y - 1 : y + 5}" text-anchor="middle" font-size="12" fill="#dce8f5">${Number(r.Espessura_mm).toFixed(3).replace('.', ',')} mm</text>
+      ${linhasTexto}</g>`;
+  }).join('');
+  desenho.innerHTML = `<svg class="mold-svg" viewBox="0 0 440 440" role="img">
+    <circle cx="${cx}" cy="${cy}" r="${raio + rc + 12}" fill="#07101b" stroke="#3b6594" stroke-width="2"/>
+    ${canais}
+    <circle cx="${cx}" cy="${cy}" r="34" fill="#24466e" stroke="#70a9df" stroke-width="2"/>
+    <text x="${cx}" y="${cy - 3}" text-anchor="middle" font-size="12" font-weight="700" fill="#edf3fa">Molde</text>
+    <text x="${cx}" y="${cy + 13}" text-anchor="middle" font-size="10" fill="#a7b6c9">bico</text>
+    ${cav}</svg>`;
+  lista.innerHTML = pecas.map(r => {
+    const motivos = motivosNaoConforme(r, lie, lse);
+    return `<div class="mold-item ${motivos.length ? 'bad' : 'ok'}"><strong>Cav. ${r.Cavidade} · ${motivos.length ? 'Não conforme' : 'Conforme'}</strong>
+      <span>${motivos.length ? motivos.join('<br>') : 'Espessura ' + Number(r.Espessura_mm).toFixed(3).replace('.', ',') + ' mm, sem defeitos'}</span></div>`;
+  }).join('');
+  const nc = pecas.filter(r => motivosNaoConforme(r, lie, lse).length).length;
+  const txt = (n, s, p) => `${n} ${n === 1 ? s : p}`;
+  document.getElementById('resumo-molde').textContent =
+    `${txt(pecas.length - nc, 'conforme', 'conformes')} e ${txt(nc, 'não conforme', 'não conformes')} neste ciclo · especificação ${lie.toFixed(2).replace('.', ',')}–${lse.toFixed(2).replace('.', ',')} mm`;
+}
+
+function desenharEvolucaoRejeicao(historico) {
+  const alvo = document.getElementById('grafico-evolucao-rejeicao');
+  const resumo = document.getElementById('resumo-evolucao');
+  if (!historico || !historico.length) {
+    alvo.innerHTML = '<p style="color:var(--muted);font-size:13px">Sem dados disponíveis para construir a evolução.</p>';
+    resumo.innerHTML = '';
+    return;
+  }
+
+  const largura = 900, altura = 230;
+  const margem = { top: 14, right: 18, bottom: 34, left: 48 };
+  const w = largura - margem.left - margem.right;
+  const h = altura - margem.top - margem.bottom;
+  const maxTaxa = Math.max(5, Math.ceil(Math.max(...historico.map(d => Number(d.pnc) || 0)) / 2) * 2);
+  const x = i => margem.left + (historico.length === 1 ? w / 2 : i * w / (historico.length - 1));
+  const y = v => margem.top + h - (Number(v) / maxTaxa) * h;
+  const pontos = historico.map((d, i) => [x(i), y(d.pnc)]);
+  const linha = pontos.map((p, i) => `${i ? 'L' : 'M'} ${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join(' ');
+  const area = `${linha} L ${pontos[pontos.length - 1][0].toFixed(1)} ${(margem.top + h).toFixed(1)} L ${pontos[0][0].toFixed(1)} ${(margem.top + h).toFixed(1)} Z`;
+  const passos = 4;
+  const grelha = Array.from({length: passos + 1}, (_, i) => {
+    const valor = maxTaxa * i / passos;
+    const yy = y(valor);
+    return `<line class="trend-gridline" x1="${margem.left}" y1="${yy}" x2="${largura - margem.right}" y2="${yy}" />
+      <text class="trend-axis-label" x="${margem.left - 9}" y="${yy + 4}" text-anchor="end">${valor.toFixed(1).replace('.', ',')}%</text>`;
+  }).join('');
+  const indices = [...new Set([0, Math.floor((historico.length - 1) / 2), historico.length - 1])];
+  const etiquetas = indices.map(i => `<text class="trend-axis-label" x="${x(i)}" y="${altura - 8}" text-anchor="middle">Ciclo ${historico[i].ciclo}</text>`).join('');
+  const marcadores = pontos.map((p, i) => `<circle class="trend-point" cx="${p[0]}" cy="${p[1]}" r="3.5"><title>Ciclo ${historico[i].ciclo}: ${Number(historico[i].pnc).toFixed(2).replace('.', ',')}% (${historico[i].rejeitadas}/${historico[i].total} rejeitadas)</title></circle>`).join('');
+  alvo.innerHTML = `<svg viewBox="0 0 ${largura} ${altura}" role="img" aria-label="Taxa de rejeição nos últimos ${historico.length} ciclos">
+    <defs><linearGradient id="trendFill" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stop-color="#70a9df" stop-opacity=".25"/><stop offset="100%" stop-color="#70a9df" stop-opacity="0"/></linearGradient></defs>
+    ${grelha}<path class="trend-area" d="${area}"/><path class="trend-line" d="${linha}"/>${marcadores}${etiquetas}
+  </svg>`;
+  const media = historico.reduce((s, d) => s + Number(d.pnc), 0) / historico.length;
+  const ultimo = historico[historico.length - 1];
+  resumo.innerHTML = `<span>Taxa média no período: <strong>${media.toFixed(2).replace('.', ',')}%</strong></span>
+    <span>Último ciclo: <strong>${Number(ultimo.pnc).toFixed(2).replace('.', ',')}%</strong></span>
+    <span>Peças rejeitadas no último ciclo: <strong>${ultimo.rejeitadas}/${ultimo.total}</strong></span>`;
+}
+
+function desenharUltimosRegistos(registos) {
+  const alvo = document.getElementById('tabela-ultimos-registos');
+  if (!registos || !registos.length) {
+    alvo.innerHTML = '<p class="records-empty">Não existem registos disponíveis.</p>';
+    return;
+  }
+  const linhas = registos.map(r => {
+    const defeitos = [];
+    if (Number(r.Short_Shot)) defeitos.push('Short Shot');
+    if (Number(r.Rebarbas)) defeitos.push('Rebarbas');
+    const textoDefeitos = defeitos.length ? defeitos.join(' + ') : '—';
+    const conforme = Number(r.Conforme) === 1;
+    const data = (r.Data_Hora || '').replace('T', ' ');
+    return `<tr>
+      <td>${r.Ciclo}</td>
+      <td>${r.Cavidade}</td>
+      <td>${Number(r.Espessura_mm).toFixed(3).replace('.', ',')} mm</td>
+      <td class="${defeitos.length ? 'defect-tag' : ''}">${textoDefeitos}</td>
+      <td><span class="record-status ${conforme ? 'ok' : 'bad'}">${conforme ? 'Conforme' : 'Não conforme'}</span></td>
+      <td>${data}</td>
+    </tr>`;
+  }).join('');
+  alvo.innerHTML = `<table class="records-table">
+    <thead><tr><th>Ciclo</th><th>Cavidade</th><th>Espessura</th><th>Defeitos</th><th>Estado</th><th>Data e hora</th></tr></thead>
+    <tbody>${linhas}</tbody>
+  </table>`;
+}
+
+function atualizarVelocimetro(taxa) {
+  const limitada = Math.max(0, Math.min(Number(taxa), 10));
+  // Escala: 0% corresponde a -90 graus; 10% corresponde a +90 graus.
+  const angulo = -90 + (limitada / 10) * 180;
+  document.getElementById('ponteiro').setAttribute('transform', `rotate(${angulo} 150 150)`);
+  document.getElementById('valor-velocimetro').textContent = Number(taxa).toFixed(2).replace('.', ',') + ' % de rejeição';
+}
+
+
+let analisesTecnicas = [];
+let cavidadeSelecionada = 'Todas';
+function selecionarCavidade(cav) {
+  cavidadeSelecionada = cav;
+  document.querySelectorAll('#seletor-cavidades button').forEach(b => b.classList.toggle('active', b.dataset.cav === String(cav)));
+  desenharAnaliseTecnica();
+}
+function svgCarta(item, tipo, grande=false) {
+  const valores = tipo === 'shewhart' ? item.x : item.ewma;
+  if (!valores || !valores.length) return '<p class="records-empty">Sem dados suficientes.</p>';
+  const ciclos = item.ciclos;
+  const media = tipo === 'shewhart' ? item.media : item.media;
+  const sup = tipo === 'shewhart' ? item.lsc : item.lsc_ewma[item.lsc_ewma.length-1];
+  const inf = tipo === 'shewhart' ? item.lic : item.lic_ewma[item.lic_ewma.length-1];
+  const topo = tipo === 'shewhart' ? Math.max(item.lse, sup, ...valores) : Math.max(...item.lsc_ewma, ...valores);
+  const baixo = tipo === 'shewhart' ? Math.min(item.lie, inf, ...valores) : Math.min(...item.lic_ewma, ...valores);
+  const pad = Math.max((topo-baixo)*.12, .002);
+  const min = baixo-pad, max=topo+pad;
+  const W=900,H=grande?265:155,L=48,R=55,T=12,B=27, ww=W-L-R,hh=H-T-B;
+  const X=i=>L+(valores.length===1?ww/2:i*ww/(valores.length-1));
+  const Y=v=>T+(max-v)/(max-min)*hh;
+  const path=valores.map((v,i)=>`${i?'L':'M'}${X(i).toFixed(1)},${Y(v).toFixed(1)}`).join(' ');
+  const line=(v,cls,label)=>`<line class="${cls}" x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}"/><text x="${W-R+5}" y="${Y(v)+4}" class="tech-label">${label}</text>`;
+  let lines= tipo==='shewhart' ? line(item.lsc,'tech-limit','LSC')+line(item.media,'tech-mean','Média')+line(item.lic,'tech-limit','LIC')+line(item.lse,'tech-spec','LSE')+line(item.lie,'tech-spec','LIE') : line(item.lsc_ewma[item.lsc_ewma.length-1],'tech-limit','LSC')+line(item.media,'tech-mean','Média')+line(item.lic_ewma[item.lic_ewma.length-1],'tech-limit','LIC');
+  const pts=valores.map((v,i)=>{const alarm=tipo==='shewhart'?(item.regras[i]&&item.regras[i].length>0):((v>item.lsc_ewma[i])||(v<item.lic_ewma[i]));return `<circle cx="${X(i)}" cy="${Y(v)}" r="${alarm?4:2.1}" fill="${alarm?'#ef5555':'#70a9df'}"><title>Ciclo ${ciclos[i]}: ${Number(v).toFixed(3)}${alarm?' — alerta':''}</title></circle>`}).join('');
+  const labels=[0,Math.floor((ciclos.length-1)/2),ciclos.length-1].filter((v,i,a)=>a.indexOf(v)===i).map(i=>`<text x="${X(i)}" y="${H-5}" text-anchor="middle" class="tech-label">${ciclos[i]}</text>`).join('');
+  return `<svg class="tech-chart ${grande?'large':''}" viewBox="0 0 ${W} ${H}" role="img"><style>.tech-label{fill:#a7b6c9;font-size:11px}.tech-limit{stroke:#ef5555;stroke-width:1.6;stroke-dasharray:6 4}.tech-mean{stroke:#39b879;stroke-width:1.5}.tech-spec{stroke:#d7dce4;stroke-width:1.2;stroke-dasharray:2 4}</style>${lines}<path d="${path}" fill="none" stroke="#70a9df" stroke-width="2"/>${pts}${labels}</svg>`;
+}
+function desenharAnaliseTecnica() {
+  if (!analisesTecnicas.length) return;
+  const escolhidas=cavidadeSelecionada==='Todas'?analisesTecnicas:analisesTecnicas.filter(a=>a.cav===Number(cavidadeSelecionada));
+  const totalAlarmes=escolhidas.reduce((s,a)=>s+a.alarmes,0);
+  const cpkMedio=escolhidas.reduce((s,a)=>s+a.cpk,0)/escolhidas.length;
+  const emAlarme=escolhidas.filter(a=>a.alarme_agora).length;
+  document.getElementById('tecnica-kpis').innerHTML=`<div class="tech-kpi"><span>Cavidades em análise</span><strong>${escolhidas.length} / ${analisesTecnicas.length}</strong></div><div class="tech-kpi"><span>Cpk médio das cavidades selecionadas</span><strong>${cpkMedio.toFixed(2).replace('.',',')}</strong></div><div class="tech-kpi"><span>Cavidades em alarme neste momento</span><strong style="color:${emAlarme?'#ef7777':'#39b879'}">${emAlarme}</strong></div>`;
+  const grelha=document.getElementById('grelha-tecnica');
+  grelha.className='tech-grid'+(cavidadeSelecionada==='Todas'?'':' single');
+  grelha.innerHTML=escolhidas.map(a=>`<article class="card tech-cavity-card"><div class="card-heading"><h3>Cavidade ${a.cav}</h3><span class="tech-status ${a.alarme_agora?'bad':'ok'}">${a.alarme_agora?'EM ALARME':'ESTÁVEL'}</span></div><div class="tech-kpis"><div class="tech-kpi"><span>Média</span><strong>${a.media.toFixed(3).replace('.',',')}</strong></div><div class="tech-kpi"><span>Desvio-padrão</span><strong>${a.s.toFixed(4).replace('.',',')}</strong></div><div class="tech-kpi"><span>Cpk</span><strong>${a.cpk.toFixed(2).replace('.',',')}</strong></div></div><div class="chart-title">Carta de Shewhart — espessura (mm)</div>${svgCarta(a,'shewhart',cavidadeSelecionada!=='Todas')}<div class="chart-title">Carta EWMA — espessura (mm)</div>${svgCarta(a,'ewma',cavidadeSelecionada!=='Todas')}<div class="tech-legend"><span>● Pontos vermelhos: sinal de alerta</span><span>— Limites de controlo</span><span>··· Limites de especificação</span></div></article>`).join('');
+  const alarmes=escolhidas.flatMap(a=>a.ciclos.map((c,i)=>({cav:a.cav,ciclo:c,regras:a.regras[i],ewma:a.ewma[i]>a.lsc_ewma[i]||a.ewma[i]<a.lic_ewma[i]})).filter(x=>(x.regras&&x.regras.length)||x.ewma)).sort((a,b)=>b.ciclo-a.ciclo).slice(0,30);
+  document.getElementById('total-alarmes-tecnicos').textContent=`${alarmes.length} ocorrências recentes`;
+  document.getElementById('lista-alarmes-tecnicos').innerHTML=alarmes.length?alarmes.map(a=>`<div class="tech-alarm-row"><span>Ciclo ${a.ciclo} · Cavidade ${a.cav}</span><span>${a.regras.length?'Regra(s) Nelson: '+a.regras.join(', '):''}${a.regras.length&&a.ewma?' · ':''}${a.ewma?'EWMA fora dos limites':''}</span></div>`).join(''):'<p class="records-empty">Não foram detetados alarmes nos últimos registos apresentados.</p>';
+}
+
+async function atualizarVisaoGeral() {
+  try {
+    const resposta = await fetch('/api/estado?cav=1&janela=200');
+    if (!resposta.ok) throw new Error('Resposta inválida do servidor');
+    const dados = await resposta.json();
+    analisesTecnicas = dados.analises || [];
+    desenharAnaliseTecnica();
+    const k = dados.kpis;
+    const total = k.canetas;
+    const conformes = k.conformes;
+    const naoConformes = k.nao_conformes;
+    const taxa = k.pnc;
+
+    document.getElementById('total-producao').textContent = formatarNumero(total);
+    document.getElementById('pecas-conformes').textContent = formatarNumero(conformes);
+    document.getElementById('pecas-nao-conformes').textContent = formatarNumero(naoConformes);
+    desenharCavidades(dados.resumo);
+    desenharDefeitosPorCavidade(dados.resumo);
+    desenharMolde(dados.ultimo, dados.lie, dados.lse);
+    desenharQIP(dados.qip_horas, dados.qip_ciclos);
+    desenharEvolucaoRejeicao(dados.historico_ciclos);
+    desenharUltimosRegistos(dados.ultimos_registos);
+
+    if (k.ultimo_registo) {
+      const [dia, hora] = k.ultimo_registo.split(' ');
+      document.getElementById('periodo-dados').textContent = `Último registo: ${formatarData(dia)} às ${hora}`;
+    }
+
+    const estado = document.getElementById('estado-qualidade');
+    const motivo = document.getElementById('motivo-estado');
+    estado.className = 'status-text';
+    if (taxa < 2) {
+      estado.textContent = 'NORMAL'; estado.classList.add('normal');
+      motivo.textContent = 'Taxa de rejeição inferior a 2%.';
+    } else if (taxa <= 5) {
+      estado.textContent = 'ATENÇÃO'; estado.classList.add('attention');
+      motivo.textContent = 'Taxa de rejeição entre 2% e 5%.';
+    } else {
+      estado.textContent = 'CRÍTICO'; estado.classList.add('critical');
+      motivo.textContent = 'Taxa de rejeição superior a 5%.';
+    }
+    atualizarVelocimetro(taxa);
+  } catch (erro) {
+    console.error('Erro ao atualizar a Visão Geral:', erro);
+    document.getElementById('estado-qualidade').textContent = 'Erro ao carregar dados';
+  }
+}
+
+// ------------------------------------------------------------ geração de ciclos simulados
+let modoContinuoAtivo = false;
+let temporizadorGeracao = null;
+let geracaoEmCurso = false;
+
+function mostrarEstadoSimulacao(texto, emCurso=false) {
+  const el = document.getElementById('estado-simulacao');
+  el.textContent = texto;
+  el.classList.toggle('running', emCurso);
+}
+
+async function enviarGeracao() {
+  if (geracaoEmCurso) return;
+  geracaoEmCurso = true;
+  const botao = document.getElementById('gerar-ciclo');
+  botao.disabled = true;
+  try {
+    const resposta = await fetch('/api/gerar', { method: 'POST' });
+    if (!resposta.ok) throw new Error('O servidor não respondeu corretamente.');
+    const resultado = await resposta.json();
+    if (!resultado.ok) throw new Error(resultado.msg || 'Não foi possível gerar o ciclo.');
+    await atualizarVisaoGeral();
+    mostrarEstadoSimulacao(resultado.msg + ' Dashboard atualizado.', modoContinuoAtivo);
+  } catch (erro) {
+    mostrarEstadoSimulacao('Erro na geração: ' + erro.message, false);
+    if (modoContinuoAtivo) pararModoContinuo();
+  } finally {
+    geracaoEmCurso = false;
+    botao.disabled = false;
+  }
+}
+
+async function gerarUmCiclo() {
+  if (modoContinuoAtivo) pararModoContinuo();
+  await enviarGeracao();
+}
+
+function agendarProximoCiclo() {
+  if (!modoContinuoAtivo) return;
+  const intervalo = Number(document.getElementById('intervalo-geracao').value);
+  temporizadorGeracao = setTimeout(async () => {
+    await enviarGeracao();
+    if (modoContinuoAtivo) agendarProximoCiclo();
+  }, intervalo);
+}
+
+function iniciarModoContinuo() {
+  modoContinuoAtivo = true;
+  const botao = document.getElementById('modo-continuo');
+  botao.textContent = '■ Parar modo contínuo';
+  botao.classList.add('sim-primary');
+  botao.classList.remove('sim-secondary');
+  mostrarEstadoSimulacao('Modo contínuo ativo · a gerar ciclos automaticamente.', true);
+  agendarProximoCiclo();
+}
+
+function pararModoContinuo() {
+  modoContinuoAtivo = false;
+  if (temporizadorGeracao) clearTimeout(temporizadorGeracao);
+  temporizadorGeracao = null;
+  const botao = document.getElementById('modo-continuo');
+  botao.textContent = '▶ Modo contínuo';
+  botao.classList.remove('sim-primary');
+  botao.classList.add('sim-secondary');
+  mostrarEstadoSimulacao('Simulação parada · dados guardados em dados_dashboard_8cavidades.csv', false);
+}
+
+async function reiniciarDados() {
+  // Volta às 3200 canetas do CSV original (os ciclos gerados são apagados).
+  if (modoContinuoAtivo) pararModoContinuo();
+  const botao = document.getElementById('reiniciar-dados');
+  botao.disabled = true;
+  try {
+    const resposta = await fetch('/api/repor', { method: 'POST' });
+    const resultado = await resposta.json();
+    if (!resultado.ok) throw new Error(resultado.msg);
+    await atualizarVisaoGeral();
+    mostrarEstadoSimulacao('Dados reiniciados · 3200 canetas do ficheiro original.', false);
+  } catch (erro) {
+    mostrarEstadoSimulacao('Erro ao reiniciar: ' + erro.message, false);
+  } finally {
+    botao.disabled = false;
+  }
+}
+
+function alternarModoContinuo() {
+  if (modoContinuoAtivo) pararModoContinuo();
+  else iniciarModoContinuo();
+}
+
+document.getElementById('intervalo-geracao').addEventListener('change', () => {
+  if (modoContinuoAtivo) {
+    if (temporizadorGeracao) clearTimeout(temporizadorGeracao);
+    temporizadorGeracao = null;
+    agendarProximoCiclo();
+  }
+});
+
+
+// ------------------------------------------------------------ QIP digital
+const QIP_CARACT = [
+  [1,'Rebarba','Visual (atributo)','Ausência de rebarba em todo o comprimento da peça (linha de partição e extremidades).','Inspeção visual sob luz normalizada e verificação ao tato','Visual / amostra-limite',true],
+  [2,'Short shot (falta de enchimento)','Visual (atributo)','Peça totalmente preenchida, sobretudo na ponta (zona final de enchimento). Arestas do hexágono completas.','Inspeção visual e comparação com peça padrão','Visual / peça padrão',true],
+  [3,'Espessura da parede (e)','Dimensional (variável)','LIE = 2,3 mm | LSE = 2,5 mm (e = 2,4 ± 0,1 mm), medida no Corte A-A entre o furo e a face exterior.','Medição dimensional','Micrómetro de tubo / paquímetro digital (0,01 mm)',true],
+  [4,'Comprimento total (L1)','Dimensional (variável)','L1 = 135 ± 0,3 mm (LIE 134,7 | LSE 135,3), da ponta à extremidade posterior.','Medição dimensional','Paquímetro digital (0,01 mm)',false],
+  [5,'Comprimento da ponta (L2)','Dimensional (variável)','L2 = 14 ± 0,2 mm (LIE 13,8 | LSE 14,2), zona cónica.','Medição dimensional','Paquímetro digital (0,01 mm)',false],
+  [6,'Diâmetro da ponta (D1)','Dimensional (variável)','D1 = Ø5,0 ± 0,1 mm (LIE 4,9 | LSE 5,1), abertura da ponta.','Medição dimensional','Paquímetro digital (0,01 mm)',false],
+  [7,'Diâmetro interior (D2)','Dimensional (variável)','D2 = Ø3,2 ± 0,05 mm (LIE 3,15 | LSE 3,25), furo nas duas aberturas.','Medição dimensional','Pinos calibrados / micrómetro de interiores',false],
+  [8,'Distância entre faces (F)','Dimensional (variável)','F = 8,0 ± 0,1 mm (LIE 7,9 | LSE 8,1), medida no Corte A-A.','Medição dimensional','Micrómetro de exteriores (0,01 mm)',false],
+  [9,'Afunilamento da ponta (α)','Dimensional (variável)','α = 8,6° ± 0,5° (LIE 8,1° | LSE 9,1°), ângulo entre a superfície cónica e o eixo da peça.','Medição angular','Projetor de perfil / transferidor ótico',false],
+];
+const QIP_VARS = [ // [n.º, nome, LIE, LSE, automático]
+  [3,'e',2.3,2.5,true],[4,'L1',134.7,135.3,false],[5,'L2',13.8,14.2,false],[6,'D1',4.9,5.1,false],
+  [7,'D2',3.15,3.25,false],[8,'F',7.9,8.1,false],[9,'α (°)',8.1,9.1,false]];
+const HORAS = [1,2,3,4,5,6,7,8], CAVS = [1,2,3,4,5,6,7,8];
+let qipHoras = [], qipManual = {};   // qipManual = cotas introduzidas pelo técnico
+const v2 = (x, d=3) => Number(x).toFixed(d).replace('.', ',');
+const escQIP = t => String(t).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+function desenharCaracteristicasQIP() {
+  document.getElementById('qip-caracteristicas').innerHTML =
+    '<tr><th>N.º</th><th>Característica</th><th>Tipo</th><th>Especificação / critério de aceitação</th><th>Método de controlo</th><th>Instrumento</th><th>Frequência</th><th>Amostra</th><th>Responsável</th><th>Reação a NOK</th><th>No sistema digital</th></tr>' +
+    QIP_CARACT.map(c => `<tr><td class="c"><span class="qip-num">${c[0]}</span></td><td><b>${c[1]}</b></td><td>${c[2]}</td><td>${c[3]}</td><td>${c[4]}</td><td>${c[5]}</td>
+      <td class="c">${c[6] ? 'Contínua' : 'A cada 1 h'}</td><td class="c">${c[6] ? '100% das peças' : '16 peças (2 por cavidade)'}</td><td>Técnico da Qualidade</td>
+      <td>Segregar, registar NOK e averiguar a causa</td><td class="c">${c[6] ? '<span class="qip-auto">AUTOMÁTICO</span>' : '<span class="qip-man">MANUAL</span>'}</td></tr>`).join('');
+}
+
+function celula(c, campo) {
+  if (!c) return '<td class="c qip-vazio">—</td>';
+  const n = c[campo];   // mostra também quantas peças já foram inspecionadas (aumenta a cada ciclo)
+  return n > 0 ? `<td class="c qip-nok" title="${n} de ${c.n} peças NOK">NOK<br><span class="qip-cont">${n} / ${c.n}</span></td>`
+               : `<td class="c qip-ok" title="${c.n} peças inspecionadas">OK<br><span class="qip-cont">0 / ${c.n}</span></td>`;
+}
+
+function desenharAtributosQIP() {
+  const porHora = Object.fromEntries(qipHoras.map(h => [h.hora, h]));
+  const cab = () => CAVS.map(k => `<th>Cav. ${k}</th>`).join('');
+  let html = `<tr><th rowspan="2">Hora</th><th colspan="8">1 – Rebarba <span class="qip-auto">auto</span></th><th colspan="8">2 – Short shot <span class="qip-auto">auto</span></th></tr><tr>${cab()}${cab()}</tr>`;
+  const atual = qipHoras.length ? qipHoras[qipHoras.length - 1].hora : null;   // hora em curso
+  html += HORAS.map(h => {
+    const d = porHora[h];
+    const reb = CAVS.map(k => celula(d && d.cav[k], 'reb')).join('');
+    const ss = CAVS.map(k => celula(d && d.cav[k], 'ss')).join('');
+    const emCurso = h === atual ? '<br><span class="qip-auto">em curso</span>' : '';
+    return `<tr${h === atual ? ' class="qip-atual"' : ''}><td class="c"><b>${h}h</b>${d ? `<br><span class="qip-vazio">${d.inicio}</span>` : ''}${emCurso}</td>${reb}${ss}</tr>`;
+  }).join('');
+  document.getElementById('qip-atributos').innerHTML = html;
+}
+
+function desenharCiclosQIP(ciclos) {
+  const alvo = document.getElementById('qip-ciclos');
+  if (!ciclos || !ciclos.length) { alvo.innerHTML = '<tr><td class="qip-vazio">Sem ciclos.</td></tr>'; return; }
+  let html = '<tr><th>Ciclo</th><th>Hora</th>' + CAVS.map(k => `<th>Cav. ${k}</th>`).join('') + '<th>Conformes</th></tr>';
+  html += ciclos.map((c, i) => {
+    let ok = 0;
+    const cels = CAVS.map(k => { const p = c.cav[k];
+      if (!p) return '<td class="c qip-vazio">—</td>';
+      const fora = p.e < 2.3 || p.e > 2.5, def = [p.reb ? 'R' : '', p.ss ? 'SS' : ''].filter(Boolean);
+      const nok = fora || def.length; if (!nok) ok++;
+      return `<td class="c ${nok ? 'qip-nok' : 'qip-ok'}">${v2(p.e)}${def.length ? ' · ' + def.join('+') : ''}</td>`; }).join('');
+    const novo = i === 0 ? ' <span class="qip-auto">NOVO</span>' : '';
+    return `<tr${i === 0 ? ' style="outline:2px solid #70a9df"' : ''}><td class="c"><b>${c.ciclo}</b>${novo}</td><td class="c">${c.hora}</td>${cels}<td class="c ${ok < CAVS.length ? 'qip-nok' : 'qip-ok'}">${ok}/${CAVS.length}</td></tr>`;
+  }).join('');
+  alvo.innerHTML = html;
+}
+
+function resultadoVar(min, max, lie, lse) {
+  if (min === '' || max === '' || min == null || max == null || isNaN(min) || isNaN(max)) return '<td class="c qip-vazio">—</td>';
+  return (Number(min) < lie || Number(max) > lse) ? '<td class="c qip-nok">NOK</td>' : '<td class="c qip-ok">OK</td>';
+}
+
+function desenharVariaveisQIP() {
+  const porHora = Object.fromEntries(qipHoras.map(h => [h.hora, h]));
+  let html = '<tr><th rowspan="2">Hora</th>' + QIP_VARS.map(v => `<th colspan="3">${v[0]} – ${v[1]}<br><span style="font-weight:400">LIE ${v2(v[2], v[2] % 1 ? 2 : 1)} | LSE ${v2(v[3], v[3] % 1 ? 2 : 1)}</span>${v[4] ? ' <span class="qip-auto">auto</span>' : ''}</th>`).join('') + '</tr><tr>' +
+    QIP_VARS.map(() => '<th>Mín.</th><th>Máx.</th><th>Result.</th>').join('') + '</tr>';
+  html += HORAS.map(h => {
+    const d = porHora[h];
+    const cols = QIP_VARS.map(v => {
+      if (v[4]) {               // espessura: mínimo e máximo de todas as cavidades, vindos do sensor
+        if (!d) return '<td class="c qip-vazio">—</td><td class="c qip-vazio">—</td><td class="c qip-vazio">—</td>';
+        const cs = Object.values(d.cav), mn = Math.min(...cs.map(c => c.emin)), mx = Math.max(...cs.map(c => c.emax));
+        return `<td class="c">${v2(mn)}</td><td class="c">${v2(mx)}</td>${resultadoVar(mn, mx, v[2], v[3])}`;
+      }
+      const m = qipManual[`${h}-${v[0]}`] || {};
+      const inp = (campo) => `<td class="c"><input type="number" step="0.01" value="${m[campo] ?? ''}" onchange="registarVariavel(${h},${v[0]},'${campo}',this.value)"></td>`;
+      return inp('min') + inp('max') + resultadoVar(m.min, m.max, v[2], v[3]).replace('<td', `<td id="res-${h}-${v[0]}"`);
+    }).join('');
+    const atual = qipHoras.length ? qipHoras[qipHoras.length - 1].hora : null;
+    return `<tr${h === atual ? ' class="qip-atual"' : ''}><td class="c"><b>${h}h</b>${h === atual ? '<br><span class="qip-auto">em curso</span>' : ''}</td>${cols}</tr>`;
+  }).join('');
+  document.getElementById('qip-variaveis').innerHTML = html;
+}
+
+function registarVariavel(h, n, campo, valor) {
+  const chave = `${h}-${n}`;
+  qipManual[chave] = qipManual[chave] || {};
+  qipManual[chave][campo] = valor === '' ? '' : Number(valor);
+  // atualiza só a célula do resultado (sem redesenhar a tabela, para não perder o campo em edição)
+  const v = QIP_VARS.find(x => x[0] === n), m = qipManual[chave];
+  document.getElementById(`res-${h}-${n}`).outerHTML = resultadoVar(m.min, m.max, v[2], v[3]).replace('<td', `<td id="res-${h}-${n}"`);
+  desenharNokQIP();
+}
+
+function listaNokQIP() {
+  // NOK detetados automaticamente (câmara/sensor) e pelos registos manuais
+  const nok = [];
+  qipHoras.forEach(h => CAVS.forEach(k => { const c = h.cav[k]; if (!c) return;
+    if (c.reb) nok.push(`${h.hora}h · Cav. ${k} · Rebarba (${c.reb} peça${c.reb > 1 ? 's' : ''})`);
+    if (c.ss) nok.push(`${h.hora}h · Cav. ${k} · Short shot (${c.ss} peça${c.ss > 1 ? 's' : ''})`);
+    if (c.emin < 2.3 || c.emax > 2.5) nok.push(`${h.hora}h · Cav. ${k} · Espessura fora de LIE/LSE (${v2(c.emin)}–${v2(c.emax)} mm)`); }));
+  Object.entries(qipManual).forEach(([ch, m]) => { const [h, n] = ch.split('-').map(Number); const v = QIP_VARS.find(x => x[0] === n);
+    if (m.min !== undefined && m.min !== '' && m.max !== undefined && m.max !== '' && (m.min < v[2] || m.max > v[3])) nok.push(`${h}h · ${n} – ${v[1]} fora de LIE/LSE (${m.min}–${m.max})`); });
+  return nok;
+}
+
+function desenharNokQIP() {
+  const nok = listaNokQIP();
+  document.getElementById('qip-nok-auto').innerHTML = nok.length
+    ? `<b style="color:#ff8585">${nok.length} NOK detetados:</b><br>` + nok.slice(0, 40).map(escQIP).join('<br>') + (nok.length > 40 ? `<br>… e mais ${nok.length - 40}` : '')
+    : '<span class="qip-ok">Sem NOK registados.</span>';
+}
+
+function desenharQIP(horas, ciclos) {
+  qipHoras = horas || [];
+  desenharCiclosQIP(ciclos); desenharAtributosQIP(); desenharVariaveisQIP(); desenharNokQIP();
+}
+
+async function guardarQIP() {
+  const val = id => document.getElementById(id).value;
+  const registo = {
+    cabecalho: { data: val('qip-data'), turno: val('qip-turno'), maquina: val('qip-maquina'), molde: val('qip-molde'), lote: val('qip-lote'), tecnico: val('qip-tecnico') },
+    automatico: qipHoras, variaveis_manuais: qipManual,
+    nok: listaNokQIP(), observacoes: val('qip-obs'),
+    assinaturas: { elaborado: val('qip-elaborado'), verificado: val('qip-verificado'), aprovado: val('qip-aprovado') }
+  };
+  try {
+    const r = await fetch('/api/qip', { method: 'POST', body: JSON.stringify(registo) });
+    const j = await r.json();
+    document.getElementById('qip-msg').textContent = j.msg;
+    atualizarTotalQIP();
+  } catch (e) { document.getElementById('qip-msg').textContent = 'Erro ao guardar: ' + e.message; }
+}
+
+async function atualizarTotalQIP() {
+  try { const j = await (await fetch('/api/qip')).json();
+    document.getElementById('qip-guardados').textContent = `${j.total} registo${j.total === 1 ? '' : 's'} guardado${j.total === 1 ? '' : 's'}`; } catch (e) {}
+}
+
+document.getElementById('qip-data').value = new Date().toISOString().slice(0, 10);
+desenharCaracteristicasQIP();
+atualizarTotalQIP();
+
+atualizarVisaoGeral();
+</script>
+</body>
+</html>
